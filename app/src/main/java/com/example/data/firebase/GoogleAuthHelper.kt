@@ -61,7 +61,7 @@ fun attemptAutoSignIn(
         return
     }
     val clientId = try {
-        context.getString(R.string.default_web_client_id)
+        ""
     } catch (_: Exception) {
         onUnauthenticated()
         return
@@ -105,7 +105,7 @@ fun onGoogleSignInClicked(
         return
     }
     val clientId = try {
-        context.getString(R.string.default_web_client_id)
+        ""
     } catch (_: Exception) {
         onAuthError("Google Giriş yapılandırması eksik: default_web_client_id bulunamadı.")
         return
