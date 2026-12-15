@@ -1,0 +1,168 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private learner profile, onboarding answers, daily goals, and streak stats for M3-Lingo.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated Firebase UID" },
+        "name": { "type": "string", "description": "Learner display name" },
+        "learnerRole": { "type": "string", "description": "Learner role chosen during onboarding" },
+        "nativeLanguageCode": { "type": "string", "description": "Preferred native/interface language code" },
+        "activeTrackId": { "type": "string", "description": "Currently selected learning track ID" },
+        "skillLevel": { "type": "string", "description": "Self-reported skill level" },
+        "dailyGoalXp": { "type": "integer", "description": "Daily XP target" },
+        "learningMotivation": { "type": "string", "description": "Primary learning motivation" },
+        "streakDays": { "type": "integer", "description": "Consecutive active learning days" },
+        "totalXp": { "type": "integer", "description": "Total cumulative XP earned" },
+        "todayXp": { "type": "integer", "description": "XP earned today" },
+        "hearts": { "type": "integer", "description": "Current lesson hearts (0-5)" },
+        "gems": { "type": "integer", "description": "Reward gems balance" },
+        "lastActiveDayEpoch": { "type": "integer", "description": "Epoch day number of last completed lesson" },
+        "onboardingCompleted": { "type": "boolean", "description": "Whether M3-Lingo onboarding has been completed" },
+        "mascotShape": { "type": "string", "enum": ["COOKIE", "CLOVER", "SQUIRCLE", "STARBURST", "PILL", "FLOWER", "SUN", "DIAMOND", "HEXAGON", "CLOUD", "HEART", "DROPLET"], "description": "Selected M3-Lingo mascot geometric shape" },
+        "mascotColor": { "type": "string", "enum": ["EMERALD", "COBALT", "TANGERINE", "BERRY", "AMETHYST", "SUNSHINE", "TEAL", "CORAL", "SKY", "LIME", "CHERRY", "ROSE_GOLD", "OCEAN", "MANGO", "MATCHA", "MIDNIGHT"], "description": "Selected M3-Lingo mascot color palette" },
+        "gradeLevel": { "type": "string", "description": "Learner grade or class level (e.g., 5. Sınıf, Lise 1, Üniversite)" },
+        "cydProgram": { "type": "boolean", "description": "Whether the learner follows MEB Çoklu Yabancı Dil (ÇYD) program for languages" },
+        "secondaryTrackId": { "type": "string", "description": "Optional second language track ID for ÇYD dual-language students" },
+        "classroomCode": { "type": "string", "description": "Connected classroom code for teachers and joined students" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp (FieldValue.serverTimestamp())" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp (FieldValue.serverTimestamp())" }
+      },
+      "required": [
+        "userId", "name", "learnerRole", "nativeLanguageCode", "activeTrackId",
+        "skillLevel", "dailyGoalXp", "learningMotivation", "streakDays",
+        "totalXp", "todayXp", "hearts", "gems", "lastActiveDayEpoch",
+        "onboardingCompleted", "createdAt", "updatedAt"
+      ]
+    },
+    "TrackProgress": {
+      "title": "TrackProgress",
+      "description": "Per-course learning progress for languages, mathematics, and chess.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase UID" },
+        "trackId": { "type": "string", "description": "Unique track identifier" },
+        "trackTitle": { "type": "string", "description": "Display title of the track" },
+        "trackEmoji": { "type": "string", "description": "Emoji badge for the track" },
+        "category": { "type": "string", "enum": ["LANGUAGE", "MATHEMATICS", "CHESS"] },
+        "completedLessonIds": { "type": "string", "description": "Array of completed lesson IDs (bounded <= 200)" },
+        "xpEarned": { "type": "integer", "description": "XP earned in this track" },
+        "customLanguage": { "type": "boolean", "description": "True if user-created custom language" },
+        "lastStudiedAt": { "type": "integer", "description": "Epoch millis when last studied" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp" }
+      },
+      "required": [
+        "userId", "trackId", "trackTitle", "trackEmoji", "category",
+        "completedLessonIds", "xpEarned", "customLanguage", "lastStudiedAt",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "SharedStreakPost": {
+      "title": "SharedStreakPost",
+      "description": "In-app shared streak card in the M3-Lingo community feed.",
+      "type": "object",
+      "properties": {
+        "authorUid": { "type": "string", "description": "Firebase UID of the post author" },
+        "authorName": { "type": "string", "description": "Display name of the author" },
+        "authorAvatarEmoji": { "type": "string", "description": "Emoji avatar or track badge" },
+        "streakDays": { "type": "integer", "description": "Shared streak length in days" },
+        "totalXp": { "type": "integer", "description": "Author total XP at share time" },
+        "trackTitle": { "type": "string", "description": "Course title" },
+        "trackBadge": { "type": "string", "description": "Earned milestone badge title" },
+        "message": { "type": "string", "description": "Celebration message" },
+        "kudosCount": { "type": "integer", "description": "Number of community cheers" },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp" }
+      },
+      "required": [
+        "authorUid", "authorName", "authorAvatarEmoji", "streakDays",
+        "totalXp", "trackTitle", "trackBadge", "message",
+        "kudosCount", "visibility", "createdAt", "updatedAt"
+      ]
+    },
+    "LikedStreakPost": {
+      "title": "LikedStreakPost",
+      "description": "Tracks which shared streak posts a user has cheered.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase UID" },
+        "postId": { "type": "string", "description": "Liked streak post document ID" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp" }
+      },
+      "required": ["userId", "postId", "createdAt"]
+    },
+    "Classroom": {
+      "title": "Classroom",
+      "description": "Teacher-managed classroom for M3-Lingo students.",
+      "type": "object",
+      "properties": {
+        "classCode": { "type": "string" },
+        "teacherUid": { "type": "string" },
+        "teacherName": { "type": "string" },
+        "className": { "type": "string" },
+        "gradeLevel": { "type": "string" },
+        "cydProgram": { "type": "boolean" },
+        "primaryTrackId": { "type": "string" },
+        "secondaryTrackId": { "type": "string" },
+        "dailyTargetXp": { "type": "integer" },
+        "announcement": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "classCode", "teacherUid", "teacherName", "className", "gradeLevel",
+        "cydProgram", "primaryTrackId", "dailyTargetXp", "announcement",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "ClassroomStudent": {
+      "title": "ClassroomStudent",
+      "description": "Student progress summary visible to the classroom teacher.",
+      "type": "object",
+      "properties": {
+        "studentUid": { "type": "string" },
+        "studentName": { "type": "string" },
+        "totalXp": { "type": "integer" },
+        "todayXp": { "type": "integer" },
+        "streakDays": { "type": "integer" },
+        "activeTrackId": { "type": "string" },
+        "completedLessonsCount": { "type": "integer" },
+        "joinedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "studentUid", "studentName", "totalXp", "todayXp", "streakDays",
+        "activeTrackId", "completedLessonsCount", "joinedAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private learner profile and streak metrics owned by userId."
+    },
+    "/users/{userId}/tracks/{trackId}": {
+      "schema": { "$ref": "#/entities/TrackProgress" },
+      "description": "User's enrolled courses and completed lesson IDs."
+    },
+    "/users/{userId}/liked_posts/{postId}": {
+      "schema": { "$ref": "#/entities/LikedStreakPost" },
+      "description": "User's cheered streak post references."
+    },
+    "/streak_posts/{postId}": {
+      "schema": { "$ref": "#/entities/SharedStreakPost" },
+      "description": "Public in-app streak sharing feed posts."
+    },
+    "/classrooms/{classCode}": {
+      "schema": { "$ref": "#/entities/Classroom" },
+      "description": "Teacher-created classrooms identified by class code."
+    },
+    "/classrooms/{classCode}/students/{studentUid}": {
+      "schema": { "$ref": "#/entities/ClassroomStudent" },
+      "description": "Joined student progress summaries inside a classroom."
+    }
+  }
+}

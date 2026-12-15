@@ -1,0 +1,6 @@
+{
+  "name": "M3-Lingo",
+  "description": "Material 3 Expressive language, math & chess learning app with the M3-Lingo mascot, personalized onboarding, AI-powered lessons for all languages, and in-app streak sharing.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

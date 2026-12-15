@@ -1,0 +1,313 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default-deny all unmatched paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+             data.learnerRole is string && data.learnerRole.size() >= 1 && data.learnerRole.size() <= 40 &&
+             data.nativeLanguageCode is string && data.nativeLanguageCode.size() >= 2 && data.nativeLanguageCode.size() <= 10 &&
+             data.activeTrackId is string && data.activeTrackId.size() >= 1 && data.activeTrackId.size() <= 80 &&
+             data.skillLevel is string && data.skillLevel.size() >= 1 && data.skillLevel.size() <= 40 &&
+             data.dailyGoalXp is int && data.dailyGoalXp >= 10 && data.dailyGoalXp <= 500 &&
+             data.learningMotivation is string && data.learningMotivation.size() >= 1 && data.learningMotivation.size() <= 60 &&
+             data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 10000 &&
+             data.totalXp is int && data.totalXp >= 0 && data.totalXp <= 10000000 &&
+             data.todayXp is int && data.todayXp >= 0 && data.todayXp <= 100000 &&
+             data.hearts is int && data.hearts >= 0 && data.hearts <= 5 &&
+             data.gems is int && data.gems >= 0 && data.gems <= 10000000 &&
+             data.lastActiveDayEpoch is int && data.lastActiveDayEpoch >= 0 &&
+             data.onboardingCompleted is bool &&
+             (!('mascotShape' in data) || (data.mascotShape is string && data.mascotShape in ['COOKIE', 'CLOVER', 'SQUIRCLE', 'STARBURST', 'PILL', 'FLOWER', 'SUN', 'DIAMOND', 'HEXAGON', 'CLOUD', 'HEART', 'DROPLET'])) &&
+             (!('mascotColor' in data) || (data.mascotColor is string && data.mascotColor in ['EMERALD', 'COBALT', 'TANGERINE', 'BERRY', 'AMETHYST', 'SUNSHINE', 'TEAL', 'CORAL', 'SKY', 'LIME', 'CHERRY', 'ROSE_GOLD', 'OCEAN', 'MANGO', 'MATCHA', 'MIDNIGHT'])) &&
+             (!('gradeLevel' in data) || (data.gradeLevel is string && data.gradeLevel.size() >= 1 && data.gradeLevel.size() <= 30)) &&
+             (!('cydProgram' in data) || data.cydProgram is bool) &&
+             (!('secondaryTrackId' in data) || (data.secondaryTrackId is string && data.secondaryTrackId.size() <= 80)) &&
+             (!('classroomCode' in data) || (data.classroomCode is string && data.classroomCode.size() <= 24)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidTrackProgress(data, userId, trackId) {
+      return data.userId is string && data.userId == userId &&
+             data.trackId is string && data.trackId == trackId && data.trackId.size() >= 1 && data.trackId.size() <= 80 &&
+             data.trackTitle is string && data.trackTitle.size() >= 1 && data.trackTitle.size() <= 80 &&
+             data.trackEmoji is string && data.trackEmoji.size() >= 1 && data.trackEmoji.size() <= 16 &&
+             data.category is string && data.category in ['LANGUAGE', 'MATHEMATICS', 'CHESS'] &&
+             data.completedLessonIds is list && data.completedLessonIds.size() <= 200 &&
+             (data.completedLessonIds.size() == 0 || data.completedLessonIds[0] is string) &&
+             data.xpEarned is int && data.xpEarned >= 0 && data.xpEarned <= 1000000 &&
+             data.customLanguage is bool &&
+             data.lastStudiedAt is int && data.lastStudiedAt >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidLikedPost(data, userId, postId) {
+      return data.userId is string && data.userId == userId &&
+             data.postId is string && data.postId == postId &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidStreakPost(data) {
+      return data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128 &&
+             data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 60 &&
+             data.authorAvatarEmoji is string && data.authorAvatarEmoji.size() >= 1 && data.authorAvatarEmoji.size() <= 16 &&
+             data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 10000 &&
+             data.totalXp is int && data.totalXp >= 0 && data.totalXp <= 10000000 &&
+             data.trackTitle is string && data.trackTitle.size() >= 1 && data.trackTitle.size() <= 80 &&
+             data.trackBadge is string && data.trackBadge.size() >= 1 && data.trackBadge.size() <= 60 &&
+             data.message is string && data.message.size() >= 1 && data.message.size() <= 280 &&
+             data.kudosCount is int && data.kudosCount >= 0 && data.kudosCount <= 1000000 &&
+             data.visibility is string && data.visibility == 'public' &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'name', 'learnerRole', 'nativeLanguageCode', 'activeTrackId',
+                         'skillLevel', 'dailyGoalXp', 'learningMotivation', 'streakDays',
+                         'totalXp', 'todayXp', 'hearts', 'gems', 'lastActiveDayEpoch',
+                         'onboardingCompleted', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'name', 'learnerRole', 'nativeLanguageCode', 'activeTrackId',
+                         'skillLevel', 'dailyGoalXp', 'learningMotivation', 'streakDays',
+                         'totalXp', 'todayXp', 'hearts', 'gems', 'lastActiveDayEpoch',
+                         'onboardingCompleted', 'mascotShape', 'mascotColor', 'gradeLevel',
+                         'cydProgram', 'secondaryTrackId', 'classroomCode', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'name', 'learnerRole', 'nativeLanguageCode', 'activeTrackId',
+                         'skillLevel', 'dailyGoalXp', 'learningMotivation', 'streakDays',
+                         'totalXp', 'todayXp', 'hearts', 'gems', 'lastActiveDayEpoch',
+                         'onboardingCompleted', 'mascotShape', 'mascotColor', 'gradeLevel',
+                         'cydProgram', 'secondaryTrackId', 'classroomCode', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /tracks/{trackId} {
+        allow get: if isOwner(userId) && isValidId(trackId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(trackId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'trackId', 'trackTitle', 'trackEmoji', 'category',
+                           'completedLessonIds', 'xpEarned', 'customLanguage', 'lastStudiedAt',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'trackId', 'trackTitle', 'trackEmoji', 'category',
+                           'completedLessonIds', 'xpEarned', 'customLanguage', 'lastStudiedAt',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTrackProgress(incoming(), userId, trackId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(trackId) &&
+                         isValidTrackProgress(incoming(), userId, trackId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().trackId == existing().trackId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'trackTitle', 'trackEmoji', 'category', 'completedLessonIds',
+                           'xpEarned', 'customLanguage', 'lastStudiedAt', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(trackId);
+      }
+
+      match /liked_posts/{postId} {
+        allow get: if isOwner(userId) && isValidId(postId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(postId) &&
+                         incoming().keys().hasAll(['userId', 'postId', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'postId', 'createdAt']) &&
+                         isValidLikedPost(incoming(), userId, postId) &&
+                         exists(/databases/$(database)/documents/streak_posts/$(postId));
+
+        allow delete: if isOwner(userId) && isValidId(postId);
+      }
+    }
+
+    match /streak_posts/{postId} {
+      allow get: if isSignedIn() && isValidId(postId) && resource.data.visibility == 'public';
+      allow list: if isSignedIn() && resource.data.visibility == 'public';
+
+      allow create: if isSignedIn() &&
+                       isValidId(postId) &&
+                       incoming().authorUid == request.auth.uid &&
+                       incoming().visibility == 'public' &&
+                       incoming().kudosCount == 0 &&
+                       incoming().keys().hasAll([
+                         'authorUid', 'authorName', 'authorAvatarEmoji', 'streakDays',
+                         'totalXp', 'trackTitle', 'trackBadge', 'message',
+                         'kudosCount', 'visibility', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'authorUid', 'authorName', 'authorAvatarEmoji', 'streakDays',
+                         'totalXp', 'trackTitle', 'trackBadge', 'message',
+                         'kudosCount', 'visibility', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidStreakPost(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(postId) &&
+                       isValidStreakPost(incoming()) &&
+                       incoming().authorUid == existing().authorUid &&
+                       incoming().visibility == existing().visibility &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (existing().authorUid == request.auth.uid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['message', 'updatedAt'])) ||
+                         (incoming().diff(existing()).affectedKeys().hasOnly(['kudosCount', 'updatedAt']) &&
+                          (incoming().kudosCount == existing().kudosCount + 1 ||
+                           incoming().kudosCount == existing().kudosCount - 1))
+                       );
+
+      allow delete: if isSignedIn() && isValidId(postId) && existing().authorUid == request.auth.uid;
+    }
+
+    function isValidClassroom(data, classCode) {
+      return data.classCode is string && data.classCode == classCode &&
+             data.classCode.size() >= 4 && data.classCode.size() <= 24 &&
+             data.teacherUid is string && data.teacherUid.size() >= 1 && data.teacherUid.size() <= 128 &&
+             data.teacherName is string && data.teacherName.size() >= 1 && data.teacherName.size() <= 60 &&
+             data.className is string && data.className.size() >= 1 && data.className.size() <= 80 &&
+             data.gradeLevel is string && data.gradeLevel.size() >= 1 && data.gradeLevel.size() <= 30 &&
+             data.cydProgram is bool &&
+             data.primaryTrackId is string && data.primaryTrackId.size() >= 1 && data.primaryTrackId.size() <= 80 &&
+             (!('secondaryTrackId' in data) || (data.secondaryTrackId is string && data.secondaryTrackId.size() <= 80)) &&
+             data.dailyTargetXp is int && data.dailyTargetXp >= 10 && data.dailyTargetXp <= 500 &&
+             data.announcement is string && data.announcement.size() <= 280 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidClassroomStudent(data, studentId) {
+      return data.studentUid is string && data.studentUid == studentId &&
+             data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 60 &&
+             data.totalXp is int && data.totalXp >= 0 && data.totalXp <= 10000000 &&
+             data.todayXp is int && data.todayXp >= 0 && data.todayXp <= 100000 &&
+             data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 10000 &&
+             data.activeTrackId is string && data.activeTrackId.size() >= 1 && data.activeTrackId.size() <= 80 &&
+             data.completedLessonsCount is int && data.completedLessonsCount >= 0 && data.completedLessonsCount <= 10000 &&
+             data.joinedAt is timestamp && data.joinedAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /classrooms/{classCode} {
+      allow get: if isSignedIn() && isValidId(classCode);
+      allow list: if isSignedIn() && resource.data.teacherUid == request.auth.uid;
+
+      allow create: if isSignedIn() &&
+                       isValidId(classCode) &&
+                       incoming().teacherUid == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'classCode', 'teacherUid', 'teacherName', 'className', 'gradeLevel',
+                         'cydProgram', 'primaryTrackId', 'dailyTargetXp', 'announcement',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'classCode', 'teacherUid', 'teacherName', 'className', 'gradeLevel',
+                         'cydProgram', 'primaryTrackId', 'secondaryTrackId', 'dailyTargetXp',
+                         'announcement', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidClassroom(incoming(), classCode);
+
+      allow update: if isSignedIn() &&
+                       isValidId(classCode) &&
+                       existing().teacherUid == request.auth.uid &&
+                       incoming().teacherUid == existing().teacherUid &&
+                       incoming().classCode == existing().classCode &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'teacherName', 'className', 'gradeLevel', 'cydProgram',
+                         'primaryTrackId', 'secondaryTrackId', 'dailyTargetXp',
+                         'announcement', 'updatedAt'
+                       ]) &&
+                       isValidClassroom(incoming(), classCode);
+
+      allow delete: if isSignedIn() && isValidId(classCode) && existing().teacherUid == request.auth.uid;
+
+      match /students/{studentId} {
+        allow get: if isSignedIn() && isValidId(classCode) && isValidId(studentId) &&
+                      (request.auth.uid == studentId ||
+                       get(/databases/$(database)/documents/classrooms/$(classCode)).data.teacherUid == request.auth.uid);
+
+        allow list: if isSignedIn() && isValidId(classCode) &&
+                       get(/databases/$(database)/documents/classrooms/$(classCode)).data.teacherUid == request.auth.uid;
+
+        allow create: if isOwner(studentId) &&
+                         isValidId(classCode) &&
+                         isValidId(studentId) &&
+                         exists(/databases/$(database)/documents/classrooms/$(classCode)) &&
+                         incoming().keys().hasAll([
+                           'studentUid', 'studentName', 'totalXp', 'todayXp', 'streakDays',
+                           'activeTrackId', 'completedLessonsCount', 'joinedAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'studentUid', 'studentName', 'totalXp', 'todayXp', 'streakDays',
+                           'activeTrackId', 'completedLessonsCount', 'joinedAt', 'updatedAt'
+                         ]) &&
+                         isValidClassroomStudent(incoming(), studentId);
+
+        allow update: if isOwner(studentId) &&
+                         isValidId(classCode) &&
+                         isValidId(studentId) &&
+                         incoming().studentUid == existing().studentUid &&
+                         incoming().joinedAt == existing().joinedAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'studentName', 'totalXp', 'todayXp', 'streakDays',
+                           'activeTrackId', 'completedLessonsCount', 'updatedAt'
+                         ]) &&
+                         isValidClassroomStudent(incoming(), studentId);
+
+        allow delete: if isSignedIn() && isValidId(classCode) && isValidId(studentId) &&
+                         (isOwner(studentId) ||
+                          get(/databases/$(database)/documents/classrooms/$(classCode)).data.teacherUid == request.auth.uid);
+      }
+    }
+  }
+}
