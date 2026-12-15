@@ -28,6 +28,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
@@ -43,6 +46,8 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -53,6 +58,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -104,6 +110,7 @@ import com.example.ui.theme.StarburstExpressiveShape
 import com.example.ui.theme.StreakFlame
 import com.example.ui.theme.StreakGold
 import com.example.ui.theme.TangerineTertiaryLight
+import kotlinx.coroutines.launch
 import kotlin.math.sin
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -155,7 +162,26 @@ fun LearnHomeScreen(
         else -> MascotMood.HAPPY
     }
 
+    val isTeacher = profile.learnerRole == "Öğretmen"
+    val flatLessons = remember(activeTrack) { activeTrack.units.flatMap { it.lessons } }
+    val firstIncompleteGlobalIndex = remember(flatLessons, completedLessonIds) {
+        flatLessons.indexOfFirst { it.id !in completedLessonIds }
+            .let { if (it == -1) flatLessons.size else it }
+    }
+    val unitOffsets = remember(activeTrack) {
+        var runningLessons = 0
+        activeTrack.units.mapIndexed { idx, unit ->
+            val offset = idx + runningLessons
+            runningLessons += unit.lessons.size
+            offset
+        }
+    }
+    val headerItemCount = 4 + (if (profile.cydProgram) 1 else 0) + (if (isGuest) 1 else 0)
+    val listState = rememberLazyListState()
+    val coroutineScope = rememberCoroutineScope()
+
     LazyColumn(
+        state = listState,
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
@@ -603,6 +629,121 @@ fun LearnHomeScreen(
             }
         }
 
+        item(key = "track_progress_jump_strip") {
+            val completedInTrack = remember(flatLessons, completedLessonIds) {
+                flatLessons.count { it.id in completedLessonIds }
+            }
+            val trackProgressRatio = if (flatLessons.isNotEmpty()) {
+                (completedInTrack.toFloat() / flatLessons.size.toFloat()).coerceIn(0f, 1f)
+            } else 0f
+
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(
+                        1.dp,
+                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+                        RoundedCornerShape(24.dp)
+                    )
+                    .testTag("track_unit_jump_card")
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "${activeTrack.units.size} Ünite • ${flatLessons.size} Ders",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = if (isTeacher) {
+                                    "Öğretmen erişimi: Tüm ${flatLessons.size} ders önizlemeye açık"
+                                } else {
+                                    "$completedInTrack / ${flatLessons.size} ders tamamlandı"
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        if (flatLessons.isNotEmpty() && firstIncompleteGlobalIndex < flatLessons.size) {
+                            val activeUnitIdx = remember(activeTrack, firstIncompleteGlobalIndex) {
+                                var acc = 0
+                                var found = 0
+                                for (uIdx in activeTrack.units.indices) {
+                                    acc += activeTrack.units[uIdx].lessons.size
+                                    if (firstIncompleteGlobalIndex < acc) {
+                                        found = uIdx
+                                        break
+                                    }
+                                }
+                                found
+                            }
+                            val targetIndex = headerItemCount + activeUnitIdx + firstIncompleteGlobalIndex + 1
+                            ExpressiveFilledTonalButton(
+                                onClick = {
+                                    coroutineScope.launch {
+                                        listState.animateScrollToItem(targetIndex)
+                                    }
+                                },
+                                defaultRadius = 20.dp,
+                                pressedRadius = 9.dp,
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                modifier = Modifier
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .testTag("jump_to_current_lesson_button")
+                            ) {
+                                Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("Aktif Ders", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+
+                    ExpressiveWavyProgressBar(
+                        progress = trackProgressRatio,
+                        color = trackPrimaryColor,
+                        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        height = 8.dp
+                    )
+
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        itemsIndexed(activeTrack.units, key = { _, u -> "${u.id}_chip" }) { unitIdx, unit ->
+                            val unitCompletedCount = unit.lessons.count { it.id in completedLessonIds }
+                            val isUnitDone = unit.lessons.isNotEmpty() && unitCompletedCount == unit.lessons.size
+                            FilterChip(
+                                selected = isUnitDone,
+                                onClick = {
+                                    val targetBannerIndex = headerItemCount + (unitOffsets.getOrNull(unitIdx) ?: 0)
+                                    coroutineScope.launch {
+                                        listState.animateScrollToItem(targetBannerIndex)
+                                    }
+                                },
+                                label = {
+                                    Text("Ü${unitIdx + 1} ($unitCompletedCount/${unit.lessons.size})")
+                                },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = trackPrimaryColor.copy(alpha = 0.18f),
+                                    selectedLabelColor = trackPrimaryColor
+                                ),
+                                modifier = Modifier.testTag("unit_jump_chip_${unitIdx + 1}")
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
         activeTrack.units.forEachIndexed { unitIdx, unit ->
             item(key = unit.id) {
                 UnitBannerCard(
@@ -613,38 +754,33 @@ fun LearnHomeScreen(
             }
 
             val allLessonsBefore = activeTrack.units.take(unitIdx).sumOf { it.lessons.size }
-            item(key = "${unit.id}_nodes") {
-                Column(
+            itemsIndexed(
+                items = unit.lessons,
+                key = { _, lesson -> lesson.id }
+            ) { lessonIdx, lesson ->
+                val globalIdx = allLessonsBefore + lessonIdx
+                val isCompleted = lesson.id in completedLessonIds
+                val isCurrent = globalIdx == firstIncompleteGlobalIndex
+                val isLocked = !isTeacher && globalIdx > firstIncompleteGlobalIndex
+                val horizontalShift = (sin(globalIdx * 1.15) * 56.0).dp
+
+                Box(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(18.dp)
+                    contentAlignment = Alignment.Center
                 ) {
-                    val flatLessons = activeTrack.units.flatMap { it.lessons }
-                    val firstIncompleteGlobalIndex = flatLessons.indexOfFirst { it.id !in completedLessonIds }
-                        .let { if (it == -1) flatLessons.size else it }
-
-                    unit.lessons.forEachIndexed { lessonIdx, lesson ->
-                        val globalIdx = allLessonsBefore + lessonIdx
-                        val isCompleted = lesson.id in completedLessonIds
-                        val isCurrent = globalIdx == firstIncompleteGlobalIndex
-                        val isLocked = globalIdx > firstIncompleteGlobalIndex
-
-                        val horizontalShift = (sin(globalIdx * 1.15) * 56.0).dp
-
-                        LessonPathNode(
-                            lesson = lesson,
-                            isCompleted = isCompleted,
-                            isCurrent = isCurrent,
-                            isLocked = isLocked,
-                            accentColor = trackPrimaryColor,
-                            modifier = Modifier.offset(x = horizontalShift),
-                            onClick = {
-                                if (!isLocked) {
-                                    onStartLesson(lesson)
-                                }
+                    LessonPathNode(
+                        lesson = lesson,
+                        isCompleted = isCompleted,
+                        isCurrent = isCurrent,
+                        isLocked = isLocked,
+                        accentColor = trackPrimaryColor,
+                        modifier = Modifier.offset(x = horizontalShift),
+                        onClick = {
+                            if (!isLocked) {
+                                onStartLesson(lesson)
                             }
-                        )
-                    }
+                        }
+                    )
                 }
             }
         }
@@ -1019,20 +1155,26 @@ private fun LessonPathNode(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    val pulseTransition = rememberInfiniteTransition(label = "node_pulse")
-    val pulseScale by pulseTransition.animateFloat(
-        initialValue = 1f,
-        targetValue = if (isCurrent) 1.08f else 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(900, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "scale"
-    )
+    val pulseScale = if (isCurrent) {
+        val pulseTransition = rememberInfiniteTransition(label = "node_pulse")
+        val animated by pulseTransition.animateFloat(
+            initialValue = 1f,
+            targetValue = 1.08f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(900, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "scale"
+        )
+        animated
+    } else {
+        1f
+    }
 
     val nodeColor = when {
         isCompleted -> StreakGold
         isCurrent -> accentColor
+        !isLocked -> MaterialTheme.colorScheme.secondaryContainer
         else -> MaterialTheme.colorScheme.surfaceContainerHighest
     }
     val nodeShape = when {
@@ -1088,11 +1230,15 @@ private fun LessonPathNode(
                 Icon(
                     imageVector = when {
                         isCompleted -> Icons.Default.Check
-                        isCurrent -> Icons.Default.PlayArrow
+                        isCurrent || !isLocked -> Icons.Default.PlayArrow
                         else -> Icons.Default.Lock
                     },
                     contentDescription = lesson.title,
-                    tint = if (isLocked) MaterialTheme.colorScheme.onSurfaceVariant else Color.White,
+                    tint = when {
+                        isLocked -> MaterialTheme.colorScheme.onSurfaceVariant
+                        !isCompleted && !isCurrent -> MaterialTheme.colorScheme.onSecondaryContainer
+                        else -> Color.White
+                    },
                     modifier = Modifier.size(34.dp)
                 )
             }

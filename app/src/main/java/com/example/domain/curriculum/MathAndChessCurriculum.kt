@@ -14,14 +14,7 @@ import com.example.domain.model.TrackColorToken
 
 object MathAndChessCurriculum {
 
-    val mathTrack = LearningTrack(
-        id = "mathematics",
-        title = "Matematik",
-        nativeTitle = "∑ Aritmetik, Cebir & Geometri",
-        emoji = "🧮",
-        category = TrackCategory.MATHEMATICS,
-        colorToken = TrackColorToken.COBALT,
-        units = listOf(
+    internal val baseMathUnits: List<CourseUnit> = listOf(
             CourseUnit(
                 id = "math_u1",
                 title = "Ünite 1: Sayıların Gücü",
@@ -267,17 +260,21 @@ object MathAndChessCurriculum {
                     )
                 )
             )
-        )
     )
 
-    val chessTrack = LearningTrack(
-        id = "chess",
-        title = "Satranç",
-        nativeTitle = "♟️ Taktikler, Matlar & Açılışlar",
-        emoji = "♟️",
-        category = TrackCategory.CHESS,
-        colorToken = TrackColorToken.TEAL,
-        units = listOf(
+    val mathTrack: LearningTrack by lazy {
+        LearningTrack(
+            id = "mathematics",
+            title = "Matematik",
+            nativeTitle = "∑ Aritmetik, Cebir & Geometri",
+            emoji = "🧮",
+            category = TrackCategory.MATHEMATICS,
+            colorToken = TrackColorToken.COBALT,
+            units = MathAndChessExpansion.buildExpandedMathUnits()
+        )
+    }
+
+    internal val baseChessUnits: List<CourseUnit> = listOf(
             CourseUnit(
                 id = "chess_u1",
                 title = "Ünite 1: 1 Hamlede Mat",
@@ -471,6 +468,17 @@ object MathAndChessCurriculum {
                     )
                 )
             )
-        )
     )
+
+    val chessTrack: LearningTrack by lazy {
+        LearningTrack(
+            id = "chess",
+            title = "Satranç",
+            nativeTitle = "♟️ Taktikler, Matlar & Açılışlar",
+            emoji = "♟️",
+            category = TrackCategory.CHESS,
+            colorToken = TrackColorToken.TEAL,
+            units = MathAndChessExpansion.buildExpandedChessUnits()
+        )
+    }
 }

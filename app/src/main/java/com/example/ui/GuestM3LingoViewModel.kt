@@ -289,7 +289,7 @@ class GuestM3LingoViewModel(
         val existingTrack = current.tracks.firstOrNull { it.trackId == safeTrackId }
         val updatedTrack = if (existingTrack != null) {
             existingTrack.copy(
-                completedLessonIds = (existingTrack.completedLessonIds + lesson.id).distinct().take(200),
+                completedLessonIds = (existingTrack.completedLessonIds + lesson.id).distinct().take(500),
                 xpEarned = existingTrack.xpEarned + earnedXp,
                 lastStudiedAt = nowMillis
             )

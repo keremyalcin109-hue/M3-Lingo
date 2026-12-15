@@ -99,7 +99,7 @@ fun CoursePickerSheet(
                 color = MaterialTheme.colorScheme.onSurface
             )
             Text(
-                text = "Listeden seç veya dünya üzerindeki herhangi bir dili kendin ekle",
+                text = "${WorldLanguagesCurriculum.totalLessonCount}+ etkileşimli ders • Listeden seç veya yeni dil ekle",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -237,8 +237,9 @@ fun CoursePickerSheet(
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold
                                 )
+                                val trackLessonCount = remember(track) { track.units.sumOf { it.lessons.size } }
                                 Text(
-                                    text = "${track.nativeTitle} • ${track.category.labelTr}",
+                                    text = "${track.nativeTitle} • ${track.category.labelTr} • $trackLessonCount ders",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )

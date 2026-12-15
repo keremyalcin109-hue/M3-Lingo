@@ -311,7 +311,7 @@ class M3LingoRepository(
             guestTracks.forEach { track ->
                 val trackId = sanitizeId(track.trackId)
                 val safeCategory = if (track.category in validCategories) track.category else "LANGUAGE"
-                val safeLessons = track.completedLessonIds.filter { it.isNotBlank() }.distinct().take(200)
+                val safeLessons = track.completedLessonIds.filter { it.isNotBlank() }.distinct().take(500)
                 userRef.collection("tracks").document(trackId).set(
                     mapOf(
                         "userId" to uid,
@@ -482,7 +482,7 @@ class M3LingoRepository(
             val trackSnap = trackRef.get().await()
             if (trackSnap.exists()) {
                 val existingTrack = trackSnap.toObject(TrackProgressDoc::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
-                val updatedLessons = ((existingTrack?.completedLessonIds ?: emptyList()) + lessonId).distinct().take(200)
+                val updatedLessons = ((existingTrack?.completedLessonIds ?: emptyList()) + lessonId).distinct().take(500)
                 trackRef.update(
                     mapOf(
                         "completedLessonIds" to updatedLessons,

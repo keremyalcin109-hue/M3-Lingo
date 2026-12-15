@@ -46,7 +46,7 @@
         "trackTitle": { "type": "string", "description": "Display title of the track" },
         "trackEmoji": { "type": "string", "description": "Emoji badge for the track" },
         "category": { "type": "string", "enum": ["LANGUAGE", "MATHEMATICS", "CHESS"] },
-        "completedLessonIds": { "type": "string", "description": "Array of completed lesson IDs (bounded <= 200)" },
+        "completedLessonIds": { "type": "string", "description": "Array of completed lesson IDs (bounded <= 500)" },
         "xpEarned": { "type": "integer", "description": "XP earned in this track" },
         "customLanguage": { "type": "boolean", "description": "True if user-created custom language" },
         "lastStudiedAt": { "type": "integer", "description": "Epoch millis when last studied" },

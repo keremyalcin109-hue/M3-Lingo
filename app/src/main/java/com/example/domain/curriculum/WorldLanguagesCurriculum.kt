@@ -377,6 +377,10 @@ object WorldLanguagesCurriculum {
         ) + primary.filter { it.id != "english" } + extra
     }
 
+    val totalLessonCount: Int by lazy {
+        allBuiltInTracks.sumOf { track -> track.units.sumOf { it.lessons.size } }
+    }
+
     fun getTrackById(id: String, customTitle: String? = null): LearningTrack {
         allBuiltInTracks.firstOrNull { it.id == id }?.let { return it }
         val title = customTitle ?: id.removePrefix("custom_").replaceFirstChar { it.uppercase() }
@@ -513,15 +517,7 @@ object WorldLanguagesCurriculum {
         val noMeaning = if (isTurkishCourse) "No" else "Hayır"
         val mnemonics = mnemonicsFor(seed)
 
-        return LearningTrack(
-            id = seed.id,
-            title = seed.title,
-            nativeTitle = seed.nativeTitle,
-            emoji = seed.emoji,
-            category = TrackCategory.LANGUAGE,
-            colorToken = seed.colorToken,
-            ttsLocaleTag = seed.ttsLocaleTag,
-            units = listOf(
+        val baseUnits = listOf(
                 CourseUnit(
                     id = "${seed.id}_u1",
                     title = "Ünite 1: Selamlaşma & İlk Sözcükler",
@@ -712,6 +708,16 @@ object WorldLanguagesCurriculum {
                     )
                 )
             )
+
+        return LearningTrack(
+            id = seed.id,
+            title = seed.title,
+            nativeTitle = seed.nativeTitle,
+            emoji = seed.emoji,
+            category = TrackCategory.LANGUAGE,
+            colorToken = seed.colorToken,
+            ttsLocaleTag = seed.ttsLocaleTag,
+            units = LanguageCurriculumExpansion.expandLanguageUnits(seed, baseUnits)
         )
     }
 }

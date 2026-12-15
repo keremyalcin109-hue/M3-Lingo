@@ -58,7 +58,7 @@ service cloud.firestore {
              data.trackTitle is string && data.trackTitle.size() >= 1 && data.trackTitle.size() <= 80 &&
              data.trackEmoji is string && data.trackEmoji.size() >= 1 && data.trackEmoji.size() <= 16 &&
              data.category is string && data.category in ['LANGUAGE', 'MATHEMATICS', 'CHESS'] &&
-             data.completedLessonIds is list && data.completedLessonIds.size() <= 200 &&
+             data.completedLessonIds is list && data.completedLessonIds.size() <= 500 &&
              (data.completedLessonIds.size() == 0 || data.completedLessonIds[0] is string) &&
              data.xpEarned is int && data.xpEarned >= 0 && data.xpEarned <= 1000000 &&
              data.customLanguage is bool &&
